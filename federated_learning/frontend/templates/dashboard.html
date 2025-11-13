@@ -1,0 +1,74 @@
+<!-- dashboard.html -->
+<!doctype html>
+<html>
+<head>
+  <meta charset="utf-8"/>
+  <title>Federated Learning Dashboard</title>
+  <style>
+    body { font-family: Arial, sans-serif; margin: 20px; }
+    .card { border: 1px solid #ddd; padding: 10px; margin-bottom: 10px; }
+    #controls { margin-bottom: 10px; }
+  </style>
+</head>
+<body>
+  <h1>Federated Learning Dashboard (Local)</h1>
+
+  <div id="controls" class="card">
+    <label>Num clients: <input id="num_clients" type="number" value="5" min="1"></label>
+    <label>Samples/client: <input id="samples" type="number" value="1000" min="10"></label>
+    <label>Rounds: <input id="rounds" type="number" value="10" min="1"></label>
+    <label>Local epochs: <input id="epochs" type="number" value="1" min="1"></label>
+    <label>Aggregator:
+      <select id="aggregator">
+        <option value="fedavg">FedAvg</option>
+        <option value="trimmed">Trimmed</option>
+        <option value="median">Median</option>
+        <option value="clipped">Clipped</option>
+      </select>
+    </label>
+    <label>Non-IID α (empty for IID): <input id="alpha" type="text" value=""></label>
+    <button onclick="startRun()">Start</button>
+  </div>
+
+  <div id="status" class="card">
+    <p>Running: <span id="running">false</span></p>
+    <p>Last Round Data: <pre id="last"></pre></p>
+    <p>History length: <span id="hlen">0</span></p>
+    <button onclick="refresh()">Refresh</button>
+    <button onclick="downloadHistory()">Download History JSON</button>
+  </div>
+
+<script>
+async function startRun(){
+  const params = {
+    num_clients: parseInt(document.getElementById("num_clients").value),
+    samples_per_client: parseInt(document.getElementById("samples").value),
+    rounds: parseInt(document.getElementById("rounds").value),
+    local_epochs: parseInt(document.getElementById("epochs").value),
+    aggregator: document.getElementById("aggregator").value,
+    noniid_alpha: (document.getElementById("alpha").value === "") ? null : parseFloat(document.getElementById("alpha").value)
+  };
+  const res = await fetch("/run/start", {method:"POST", headers: {'Content-Type': 'application/json'}, body: JSON.stringify(params)});
+  const data = await res.json();
+  alert(JSON.stringify(data));
+}
+
+async function refresh(){
+  const res = await fetch("/run/status");
+  const j = await res.json();
+  document.getElementById("running").innerText = j.running;
+  document.getElementById("last").innerText = JSON.stringify(j.last_round, null, 2);
+  document.getElementById("hlen").innerText = j.history_len;
+}
+
+async function downloadHistory(){
+  const res = await fetch("/run/history");
+  const j = await res.json();
+  const blob = new Blob([JSON.stringify(j, null, 2)], {type: "application/json"});
+  const url = URL.createObjectURL(blob);
+  const a = document.createElement("a"); a.href = url; a.download = "history.json"; a.click();
+}
+setInterval(refresh, 3000);
+</script>
+</body>
+</html>
