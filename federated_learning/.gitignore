@@ -1,0 +1,8 @@
+venv/
+data/*.tar.gz
+__pycache__/
+*.pt
+*.pth
+*.zip
+*.npz
+*.h5
